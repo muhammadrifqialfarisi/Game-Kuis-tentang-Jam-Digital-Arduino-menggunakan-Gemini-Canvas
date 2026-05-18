@@ -1,0 +1,446 @@
+import React, { useState, useEffect } from 'react';
+import { User, Trophy, Zap, Play, ChevronRight, Home, RefreshCw, Award, Cpu, Clock, Volume2, Layout } from 'lucide-react';
+
+const App = () => {
+  // Game State
+  const [gameState, setGameState] = useState('welcome'); // welcome, register, map, quiz, result
+  const [playerName, setPlayerName] = useState('');
+  const [currentMission, setCurrentMission] = useState(0);
+  const [currentQuizIndex, setCurrentQuizIndex] = useState(0);
+  const [xp, setXp] = useState(0);
+  const [score, setScore] = useState(0);
+  const [completedMissions, setCompletedMissions] = useState([]);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [isCorrect, setIsCorrect] = useState(null);
+
+  // Data Misi & Kuis (Berdasarkan Dokumen)
+  const missions = [
+    {
+      id: 1,
+      title: "Misi 1: Dasar-Dasar Arduino",
+      quizzes: [
+        { q: "Apa fungsi utama Arduino Uno dalam projek jam digital?", a: ["Otak Utama", "Penyimpan Waktu", "Layar Tampilan", "Sumber Suara"], correct: 0 },
+        { q: "Siapa 'Otak Utama' yang mengontrol semua komponen dalam projek ini?", a: ["Buzzer", "LCD", "Arduino Uno", "Kabel Jumper"], correct: 2 },
+        { q: "Simulator online apa yang disarankan dalam dokumen?", a: ["Tinkercad", "WOKWI", "Proteus", "Fritzing"], correct: 1 },
+        { q: "Arduino Uno sangat umum digunakan bagi siapa?", a: ["Ahli AI", "Pemula", "Pabrik Mobil", "Desainer Grafis"], correct: 1 },
+        { q: "Apa yang dilakukan Arduino setelah membaca data dari RTC?", a: ["Membuang data", "Mematikan listrik", "Memproses data", "Menghapus kode"], correct: 2 }
+      ]
+    },
+    {
+      id: 2,
+      title: "Misi 2: Misteri RTC DS3231",
+      quizzes: [
+        { q: "Apa kepanjangan dari RTC?", a: ["Real Time Clock", "Remote Time Control", "Radio Transmission Code", "Real Time Circuit"], correct: 0 },
+        { q: "Kenapa RTC tetap jalan meskipun Arduino mati?", a: ["Ada kabel besar", "Ada baterai kecil", "Koneksi Wi-Fi", "Tenaga matahari"], correct: 1 },
+        { q: "RTC DS3231 berfungsi untuk menyimpan...?", a: ["Suhu ruangan", "Nama siswa", "Waktu nyata (real time)", "Foto"], correct: 2 },
+        { q: "Pin mana pada Arduino yang terhubung ke SDA RTC?", a: ["D2", "D7", "A4", "A5"], correct: 2 },
+        { q: "Pin mana pada Arduino yang terhubung ke SCL RTC?", a: ["A5", "A4", "GND", "5V"], correct: 0 }
+      ]
+    },
+    {
+      id: 3,
+      title: "Misi 3: Pengetahuan LCD 20x4",
+      quizzes: [
+        { q: "Berapa jumlah baris pada LCD 20x4?", a: ["2 baris", "20 baris", "4 baris", "8 baris"], correct: 2 },
+        { q: "Berapa jumlah kolom pada LCD 20x4?", a: ["4 kolom", "20 kolom", "10 kolom", "40 kolom"], correct: 1 },
+        { q: "Pin RS pada LCD dihubungkan ke pin berapa di Arduino?", a: ["Pin 6", "Pin 7", "Pin 5", "Pin 2"], correct: 1 },
+        { q: "Apa fungsi LCD dalam projek ini?", a: ["Mengeluarkan suara", "Menyimpan waktu", "Menampilkan informasi", "Mengontrol arus"], correct: 2 },
+        { q: "Data apa yang TIDAK ditampilkan di LCD dalam projek ini?", a: ["Jam", "Tanggal", "Hari", "Suhu kulkas"], correct: 3 }
+      ]
+    },
+    {
+      id: 4,
+      title: "Misi 4: Komponen & Kabel",
+      quizzes: [
+        { q: "Komponen apa yang mengeluarkan bunyi 'tik'?", a: ["LCD", "RTC", "Buzzer", "Jumper"], correct: 2 },
+        { q: "Kabel apa yang digunakan untuk menghubungkan antar komponen?", a: ["Kabel Listrik", "Kabel Jumper", "Kabel HDMI", "Kabel Telepon"], correct: 1 },
+        { q: "Pin (+) Buzzer dihubungkan ke Pin berapa?", a: ["Pin 2", "Pin 8", "Pin 10", "Pin 13"], correct: 1 },
+        { q: "Buzzer berfungsi sebagai indikator...?", a: ["Cahaya", "Panas", "Waktu berjalan (suara)", "Kecepatan"], correct: 2 },
+        { q: "Pin VCC pada RTC dihubungkan ke tegangan berapa?", a: ["3.3V", "GND", "12V", "5V"], correct: 3 }
+      ]
+    },
+    {
+      id: 5,
+      title: "Misi 5: Logika Pemrograman (Setup)",
+      quizzes: [
+        { q: "Library apa yang digunakan untuk LCD?", a: ["#include <LiquidCrystal.h>", "#include <Time.h>", "#include <Wire.h>", "#include <Speaker.h>"], correct: 0 },
+        { q: "Perintah 'lcd.begin(20, 4)' digunakan untuk apa?", a: ["Memulai RTC", "Menghapus layar", "Menentukan ukuran LCD", "Menutup program"], correct: 2 },
+        { q: "Fungsi apa yang hanya dijalankan satu kali saat awal?", a: ["void loop()", "void setup()", "void delay()", "void start()"], correct: 1 },
+        { q: "Apa kegunaan 'rtc.lostPower()'?", a: ["Mematikan RTC", "Cek jika baterai habis/daya hilang", "Menambah kecepatan jam", "Membuka kunci program"], correct: 1 },
+        { q: "Pesan apa yang muncul pertama kali di LCD baris 1?", a: ["JAM DIGITAL", "LAB ROBOTIK", "SMP BQ", "HELLO WORLD"], correct: 0 }
+      ]
+    },
+    {
+        id: 6,
+        title: "Misi 6: Logika Pemrograman (Loop)",
+        quizzes: [
+          { q: "Fungsi apa yang berjalan berulang terus menerus?", a: ["setup()", "loop()", "clear()", "print()"], correct: 1 },
+          { q: "Berapa delay yang digunakan di akhir loop agar responsif?", a: ["1000ms", "500ms", "250ms", "10ms"], correct: 2 },
+          { q: "Untuk mendapatkan waktu sekarang, perintah apa yang dipakai?", a: ["now = rtc.now()", "time = get.time()", "read = clock()", "show = rtc.read()"], correct: 0 },
+          { q: "Apa kegunaan 'lcd.setCursor(5,1)'?", a: ["Tulis angka 5", "Pindah kursor ke kolom 5 baris 1", "Hapus baris 1", "Nyalakan lampu"], correct: 1 },
+          { q: "Sintaks 'tone(8,1000,50)' menghasilkan suara pada pin?", a: ["Pin 10", "Pin 7", "Pin 8", "Pin 5"], correct: 2 }
+        ]
+    },
+    {
+        id: 7,
+        title: "Misi 7: Format Angka & Nama",
+        quizzes: [
+          { q: "Nama hari 'Selasa' tersimpan di index ke-berapa pada array?", a: ["0", "1", "2", "3"], correct: 2 },
+          { q: "Apa nama fungsi pembantu untuk mencetak 2 digit?", a: ["printDua()", "formatAngka()", "printAngka()", "showDigits()"], correct: 2 },
+          { q: "Jika angka '5' diproses printAngka(), tampilannya jadi?", a: ["5", "5.0", "05", "Lima"], correct: 2 },
+          { q: "Index 0 pada array nameDay berisi hari apa?", a: ["Senin", "Ahad", "Sabtu", "Jumat"], correct: 1 },
+          { q: "Pesan tetap di baris ke-4 (index 3) LCD adalah?", a: ["JAM DIGITAL", "WOKWI SIMULATOR", "SMP BQ Islamic BS Bogor", "KELAS ARDUINO"], correct: 2 }
+        ]
+    },
+    {
+        id: 8,
+        title: "Misi 8: Alur Kerja Sistem",
+        quizzes: [
+          { q: "Siapa yang memberi data waktu ke Arduino?", a: ["LCD", "Buzzer", "RTC", "Baterai"], correct: 2 },
+          { q: "Urutan kerja: RTC -> Arduino -> ...", a: ["Baterai", "LCD", "Kabel", "PC"], correct: 1 },
+          { q: "Kapan kursor LCD dihapus semua (clear)?", a: ["Di awal loop", "Setelah delay(1000) di setup", "Setiap detik", "Tidak pernah"], correct: 1 },
+          { q: "Separator apa yang dipakai untuk memisah Jam, Menit, Detik?", a: ["Titik dua (:)", "Koma (,)", "Garis miring (/)", "Spasi"], correct: 1 },
+          { q: "Separator apa yang dipakai untuk memisah Tanggal/Bulan/Tahun?", a: ["Koma", "Garis miring (/)", "Titik", "Strip (-)"], correct: 1 }
+        ]
+    },
+    {
+        id: 9,
+        title: "Misi 9: Wiring & Pinout",
+        quizzes: [
+          { q: "Pin D4 LCD dihubungkan ke pin Arduino mana?", a: ["Pin 2", "Pin 3", "Pin 4", "Pin 5"], correct: 3 },
+          { q: "Pin EN LCD dihubungkan ke pin Arduino mana?", a: ["Pin 7", "Pin 6", "Pin 5", "Pin 4"], correct: 1 },
+          { q: "Pin (-) Buzzer harus ke mana?", a: ["5V", "3.3V", "GND", "Pin 8"], correct: 2 },
+          { q: "Pin D7 LCD adalah pin terakhir yang dihubungkan ke?", a: ["Pin 2", "Pin 3", "Pin 7", "Pin 6"], correct: 0 },
+          { q: "Total kabel jumper yang minimal dibutuhkan?", a: ["2 buah", "Banyak (sesuai jumlah pin)", "1 buah", "Tidak butuh"], correct: 1 }
+        ]
+    },
+    {
+        id: 10,
+        title: "Misi Akhir: Sang Master Arduino",
+        quizzes: [
+          { q: "Alamat email tujuan pengumpulan tugas adalah?", a: ["guru@gmail.com", "id.imanda.fachruddin@gmail.com", "arduino@wokwi.com", "admin@smpbq.sch.id"], correct: 1 },
+          { q: "Apa Subject email yang harus digunakan?", a: ["Tugas Arduino", "Latihan Projek Jam Digital Arduino...", "Jam Digital", "Wokwi Link"], correct: 1 },
+          { q: "Apa keunggulan WOKWI menurut dokumen?", a: ["Bisa meledak", "Simulator Online", "Berbayar mahal", "Hanya untuk HP"], correct: 1 },
+          { q: "Format nama hari di program menggunakan tipe data?", a: ["int", "float", "char (array)", "boolean"], correct: 2 },
+          { q: "Kesimpulan: RTC menjaga waktu tetap akurat walau...?", a: ["Arduino rusak", "Listrik mati", "LCD pecah", "Buzzer dicopot"], correct: 1 }
+        ]
+    }
+  ];
+
+  // Actions
+  const handleStart = () => setGameState('register');
+  const handleRegister = (e) => {
+    e.preventDefault();
+    if (playerName.trim()) setGameState('map');
+  };
+
+  const startMission = (index) => {
+    setCurrentMission(index);
+    setCurrentQuizIndex(0);
+    setScore(0);
+    setGameState('quiz');
+  };
+
+  const handleAnswer = (optionIndex) => {
+    if (selectedAnswer !== null) return;
+    
+    setSelectedAnswer(optionIndex);
+    const correct = optionIndex === missions[currentMission].quizzes[currentQuizIndex].correct;
+    setIsCorrect(correct);
+    
+    if (correct) {
+      setScore(score + 1);
+      setXp(xp + 20);
+    }
+  };
+
+  const nextQuestion = () => {
+    if (currentQuizIndex < 4) {
+      setCurrentQuizIndex(currentQuizIndex + 1);
+      setSelectedAnswer(null);
+      setIsCorrect(null);
+    } else {
+      // Mission Complete
+      if (score >= 3) { // Minimal 3 benar untuk lulus misi
+        if (!completedMissions.includes(currentMission)) {
+          setCompletedMissions([...completedMissions, currentMission]);
+          setXp(xp + 100); // Bonus tamat misi
+        }
+      }
+      setGameState('result');
+    }
+  };
+
+  const restartGame = () => {
+      setGameState('welcome');
+      setXp(0);
+      setCompletedMissions([]);
+      setPlayerName('');
+  };
+
+  // Rendering Components
+  return (
+    <div className="min-h-screen bg-slate-900 text-white font-sans flex flex-col items-center justify-center p-4 overflow-hidden relative">
+      {/* Background Ornaments */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-10">
+        <Cpu className="absolute top-10 left-10 w-32 h-32 rotate-12" />
+        <Clock className="absolute bottom-20 right-10 w-48 h-48 -rotate-12" />
+        <Volume2 className="absolute top-1/2 left-1/4 w-24 h-24 opacity-50" />
+      </div>
+
+      {/* Main Container */}
+      <div className="w-full max-w-lg bg-slate-800 rounded-3xl shadow-2xl border border-slate-700 overflow-hidden relative z-10">
+        
+        {/* Welcome Screen */}
+        {gameState === 'welcome' && (
+          <div className="p-8 flex flex-col items-center text-center animate-in fade-in zoom-in duration-500">
+            <div className="w-24 h-24 bg-cyan-500/20 rounded-full flex items-center justify-center mb-6 border-2 border-cyan-400">
+              <Cpu className="w-12 h-12 text-cyan-400" />
+            </div>
+            <h1 className="text-3xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+              Arduino Master
+            </h1>
+            <p className="text-slate-400 mb-8 leading-relaxed">
+              Selamat datang, Calon Engineer! Siap menguji pengetahuanmu tentang Projek Jam Digital RTC DS3231?
+            </p>
+            <div className="space-y-4 w-full text-left bg-slate-700/50 p-4 rounded-xl mb-8 border border-slate-600">
+              <div className="flex items-center gap-3">
+                <Trophy className="w-5 h-5 text-yellow-400" />
+                <span className="text-sm">10 Misi Menantang</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Zap className="w-5 h-5 text-purple-400" />
+                <span className="text-sm">Dapatkan XP & Level Master</span>
+              </div>
+            </div>
+            <button 
+              onClick={handleStart}
+              className="w-full py-4 bg-cyan-600 hover:bg-cyan-500 transition-colors rounded-2xl font-bold text-lg flex items-center justify-center gap-2 group"
+            >
+              Mulai Petualangan <ChevronRight className="group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+        )}
+
+        {/* Registration Screen */}
+        {gameState === 'register' && (
+          <div className="p-8 animate-in slide-in-from-right duration-300">
+            <h2 className="text-2xl font-bold mb-6">Siapa namamu, Engineer?</h2>
+            <form onSubmit={handleRegister}>
+              <div className="relative mb-8">
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <input 
+                  type="text" 
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  placeholder="Masukkan Nama Kerenmu..."
+                  className="w-full bg-slate-900 border border-slate-700 rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:border-cyan-500 transition-colors text-lg"
+                  autoFocus
+                />
+              </div>
+              <button 
+                type="submit"
+                disabled={!playerName.trim()}
+                className="w-full py-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:hover:bg-blue-600 transition-colors rounded-2xl font-bold text-lg"
+              >
+                Masuk ke Lab
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Mission Map Screen */}
+        {gameState === 'map' && (
+          <div className="flex flex-col h-[500px]">
+            <div className="p-6 bg-slate-700/50 border-b border-slate-600 flex justify-between items-center">
+              <div>
+                <p className="text-xs text-slate-400 uppercase tracking-widest font-bold">Player Stats</p>
+                <p className="text-lg font-bold text-cyan-400">{playerName}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-slate-400 uppercase font-bold">Experience</p>
+                <div className="flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                  <span className="font-bold">{xp} XP</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-6 space-y-3 custom-scrollbar">
+              <h3 className="text-sm font-bold text-slate-400 mb-2">PILIH MISI</h3>
+              {missions.map((mission, idx) => {
+                const isLocked = idx > completedMissions.length;
+                const isDone = completedMissions.includes(idx);
+                return (
+                  <button
+                    key={mission.id}
+                    disabled={isLocked}
+                    onClick={() => startMission(idx)}
+                    className={`w-full flex items-center p-4 rounded-2xl border transition-all ${
+                      isLocked ? 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed' :
+                      isDone ? 'bg-green-500/10 border-green-500/50 text-green-400 hover:bg-green-500/20' :
+                      'bg-slate-700 border-slate-600 text-white hover:border-cyan-400'
+                    }`}
+                  >
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center mr-4 ${
+                      isLocked ? 'bg-slate-800' : isDone ? 'bg-green-500 text-white' : 'bg-cyan-500 text-white'
+                    }`}>
+                      {isDone ? <Award className="w-6 h-6" /> : <span>{mission.id}</span>}
+                    </div>
+                    <div className="flex-1 text-left">
+                      <p className="font-bold text-sm leading-tight">{mission.title}</p>
+                      <p className="text-xs opacity-70">{isLocked ? 'Misi Terkunci' : isDone ? 'Misi Selesai' : 'Mulai Misi'}</p>
+                    </div>
+                    {!isLocked && !isDone && <ChevronRight className="w-5 h-5 text-cyan-500" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Quiz Screen */}
+        {gameState === 'quiz' && (
+          <div className="p-6 animate-in fade-in duration-300">
+            {/* Header Misi */}
+            <div className="flex justify-between items-center mb-6">
+              <div className="bg-cyan-900/40 px-3 py-1 rounded-full border border-cyan-500/30">
+                <p className="text-xs font-bold text-cyan-400">Misi {currentMission + 1}</p>
+              </div>
+              <div className="flex gap-1">
+                {[0, 1, 2, 3, 4].map(i => (
+                  <div key={i} className={`w-8 h-1.5 rounded-full ${i < currentQuizIndex ? 'bg-green-500' : i === currentQuizIndex ? 'bg-cyan-400 animate-pulse' : 'bg-slate-700'}`}></div>
+                ))}
+              </div>
+            </div>
+
+            {/* Pertanyaan */}
+            <div className="mb-8 min-h-[80px]">
+                <h3 className="text-xl font-medium leading-relaxed">
+                  {missions[currentMission].quizzes[currentQuizIndex].q}
+                </h3>
+            </div>
+
+            {/* Opsi Jawaban */}
+            <div className="space-y-3">
+              {missions[currentMission].quizzes[currentQuizIndex].a.map((option, idx) => {
+                let btnClass = "w-full p-4 rounded-xl border text-left transition-all duration-200 flex items-center justify-between ";
+                if (selectedAnswer === null) {
+                    btnClass += "bg-slate-700 border-slate-600 hover:border-cyan-400 hover:bg-slate-600";
+                } else {
+                    if (idx === missions[currentMission].quizzes[currentQuizIndex].correct) {
+                        btnClass += "bg-green-500/20 border-green-500 text-green-400";
+                    } else if (idx === selectedAnswer) {
+                        btnClass += "bg-red-500/20 border-red-500 text-red-400";
+                    } else {
+                        btnClass += "bg-slate-800 border-slate-700 opacity-50";
+                    }
+                }
+
+                return (
+                  <button 
+                    key={idx} 
+                    disabled={selectedAnswer !== null}
+                    onClick={() => handleAnswer(idx)}
+                    className={btnClass}
+                  >
+                    <span>{option}</span>
+                    {selectedAnswer !== null && idx === missions[currentMission].quizzes[currentQuizIndex].correct && <Award className="w-5 h-5" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Next Button */}
+            {selectedAnswer !== null && (
+              <button 
+                onClick={nextQuestion}
+                className="mt-8 w-full py-4 bg-cyan-600 hover:bg-cyan-500 rounded-2xl font-bold flex items-center justify-center gap-2 animate-in slide-in-from-bottom duration-300"
+              >
+                {currentQuizIndex < 4 ? "Pertanyaan Selanjutnya" : "Lihat Hasil Misi"} <ChevronRight className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Result Screen */}
+        {gameState === 'result' && (
+          <div className="p-8 text-center animate-in zoom-in duration-500">
+            <div className={`w-24 h-24 mx-auto rounded-full flex items-center justify-center mb-6 border-4 ${score >= 3 ? 'bg-green-500/20 border-green-500' : 'bg-red-500/20 border-red-500'}`}>
+              {score >= 3 ? <Trophy className="w-12 h-12 text-green-400" /> : <RefreshCw className="w-12 h-12 text-red-400" />}
+            </div>
+            
+            <h2 className="text-3xl font-bold mb-2">
+              {score >= 3 ? "Misi Berhasil!" : "Misi Gagal!"}
+            </h2>
+            <p className="text-slate-400 mb-6">
+              {score >= 3 
+                ? `Luar biasa ${playerName}! Kamu berhasil menyelesaikan ${missions[currentMission].title}.`
+                : `Sayang sekali, kamu butuh minimal 3 jawaban benar untuk lulus misi ini.`}
+            </p>
+
+            <div className="grid grid-cols-2 gap-4 mb-8 text-left">
+              <div className="bg-slate-700/50 p-4 rounded-2xl border border-slate-600">
+                <p className="text-xs text-slate-400 uppercase font-bold">Skor</p>
+                <p className="text-2xl font-black text-white">{score}/5</p>
+              </div>
+              <div className="bg-slate-700/50 p-4 rounded-2xl border border-slate-600">
+                <p className="text-xs text-slate-400 uppercase font-bold">Bonus XP</p>
+                <p className="text-2xl font-black text-yellow-400">+{score * 20 + (score >= 3 ? 100 : 0)}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <button 
+                onClick={() => setGameState('map')}
+                className="w-full py-4 bg-cyan-600 hover:bg-cyan-500 rounded-2xl font-bold flex items-center justify-center gap-2"
+              >
+                <Layout className="w-5 h-5" /> Kembali ke Peta Misi
+              </button>
+              {score < 3 && (
+                <button 
+                  onClick={() => startMission(currentMission)}
+                  className="w-full py-4 bg-slate-700 hover:bg-slate-600 rounded-2xl font-bold flex items-center justify-center gap-2"
+                >
+                  <RefreshCw className="w-5 h-5" /> Coba Lagi Misi Ini
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* Footer Branding */}
+      <div className="mt-8 text-center animate-in fade-in duration-1000 delay-500">
+        <p className="text-slate-500 text-sm flex items-center gap-2 justify-center">
+          Dibuat untuk <span className="text-cyan-500 font-bold">SMP BQ Islamic BS Bogor</span>
+        </p>
+        <button 
+            onClick={restartGame}
+            className="text-slate-600 text-[10px] mt-4 hover:text-slate-400 transition-colors uppercase tracking-widest"
+        >
+            Reset Game Progress
+        </button>
+      </div>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #334155;
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #475569;
+        }
+      `}} />
+    </div>
+  );
+};
+
+export default App;
